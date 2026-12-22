@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#155eef"><title>SEEMANCHAL MART | Admin</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6fb;color:#182230;font-family:system-ui,Arial}header{background:#155eef;color:white;padding:18px}header h1{margin:0;font-size:22px}header p{margin:4px 0 0;color:#e4ecff;font-size:13px}.wrap{max-width:1000px;margin:20px auto;padding:0 14px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.stat,.box{background:white;border:1px solid #e5eaf2;border-radius:14px;padding:16px}.stat b{display:block;font-size:25px}.stat span{color:#667085;font-size:13px}.box{margin-top:15px}.box h2{font-size:18px;margin:0 0 14px}.form{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.form input{width:100%;padding:12px;border:1px solid #d8deea;border-radius:9px;font:inherit}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}button{border:0;border-radius:9px;padding:11px 14px;background:#155eef;color:white;font-weight:700}button.secondary{background:#edf2ff;color:#155eef}button.danger{background:#fff0f0;color:#c62828}.item{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid #edf0f5}.item:last-child{border:0}.muted{color:#667085;font-size:12px}.item strong{display:block}.item .emoji{font-size:28px}.item button{padding:8px 10px}.note{background:#fff8e6;color:#795500;padding:12px;border-radius:10px;font-size:13px;margin-top:12px;line-height:1.5}.empty{color:#667085;text-align:center;padding:20px}@media(max-width:600px){.stats{grid-template-columns:1fr 1fr}.form{grid-template-columns:1fr}.item{align-items:flex-start}.item .actions{margin:0}}
+</style></head><body>
+<header><div class="wrap"><h1>🛍️ SEEMANCHAL MART — Admin Dashboard</h1><p>Apne Seemanchal Ka Apna Shopping Mall</p></div></header>
+<main class="wrap">
+<section class="stats"><div class="stat"><b id="productsCount">0</b><span>Total Products</span></div><div class="stat"><b id="categoriesCount">0</b><span>Categories</span></div><div class="stat"><b id="cartCount">0</b><span>Cart Items (this browser)</span></div></section>
+<section class="box"><h2 id="formTitle">➕ Add New Product</h2><div class="form">
+<input id="name" placeholder="Product name (e.g. Cotton T-Shirt)">
+<input id="category" placeholder="Category (e.g. Fashion)">
+<input id="price" type="number" min="0" placeholder="Selling price ₹">
+<input id="oldPrice" type="number" min="0" placeholder="Original price ₹ (optional)">
+<input id="emoji" placeholder="Product icon (e.g. 👕)" maxlength="8">
+<input id="description" placeholder="Short description">
+</div><div class="actions"><button onclick="saveProduct()">Save Product</button><button class="secondary" onclick="resetForm()">Clear</button></div><div class="muted" id="formMessage" style="margin-top:8px"></div></section>
+<section class="box"><h2>📦 Manage Products</h2><div id="list"></div><div class="actions"><button class="secondary" onclick="downloadBackup()">Export Product Backup</button><button class="danger" onclick="resetDemo()">Restore Sample Products</button></div></section>
+<div class="note"><b>Important:</b> Yeh abhi browser-local demo dashboard hai. Admin aur storefront ko same browser/device par kholne par product changes dikhenge. Real multi-user store ke liye secure login, online database, image storage, seller records, delivery system aur payment integration alag se banana hoga. Is demo mein real orders ya payments process nahi hote.</div>
+</main>
+<script>
+const samples=[
+{id:1,n:"Everyday Cotton T-Shirt",c:"Fashion",p:399,o:599,e:"👕",d:"Comfortable daily wear"},
+{id:2,n:"Classic Backpack",c:"Accessories",p:649,o:899,e:"🎒",d:"School, college aur travel"},
+{id:3,n:"Wireless Headphones",c:"Electronics",p:999,o:1499,e:"🎧",d:"Music aur calls ke liye"},
+{id:4,n:"Steel Water Bottle",c:"Home",p:249,o:349,e:"🥤",d:"Reusable everyday bottle"},
+{id:5,n:"Running Shoes",c:"Fashion",p:1199,o:1699,e:"👟",d:"Lightweight casual shoes"},
+{id:6,n:"Desk Study Lamp",c:"Home",p:549,o:799,e:"💡",d:"Study table ke liye"},
+{id:7,n:"Smartphone Stand",c:"Accessories",p:199,o:299,e:"📱",d:"Adjustable desk stand"},
+{id:8,n:"Daily Care Kit",c:"Beauty",p:499,o:699,e:"🧴",d:"Simple personal-care set"}];
+let products=JSON.parse(localStorage.getItem("seemanchalProducts")||"null")||samples;
+let editing=null;
+function persist(){localStorage.setItem("seemanchalProducts",JSON.stringify(products));render()}
+function render(){
+ document.getElementById("productsCount").textContent=products.length;
+ document.getElementById("categoriesCount").textContent=new Set(products.map(p=>p.c)).size;
+ let cart=JSON.parse(localStorage.getItem("awadhCart")||"{}");
+ document.getElementById("cartCount").textContent=Object.values(cart).reduce((a,b)=>a+b,0);
+ document.getElementById("list").innerHTML=products.length?products.map(p=>`<div class="item"><div style="display:flex;gap:10px;align-items:center"><span class="emoji">${p.e||"🛍️"}</span><div><strong>${escapeHtml(p.n)}</strong><div class="muted">${escapeHtml(p.c)} · ₹${p.p}</div></div></div><div class="actions"><button class="secondary" onclick="editProduct(${p.id})">Edit</button><button class="danger" onclick="deleteProduct(${p.id})">Delete</button></div></div>`).join(""):'<div class="empty">Abhi koi product nahi hai.</div>';
+}
+function escapeHtml(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function val(id){return document.getElementById(id).value.trim()}
+function saveProduct(){
+ let n=val("name"),c=val("category"),p=Number(val("price")),o=Number(val("oldPrice")||0);
+ if(!n||!c||!val("price")||!Number.isFinite(p)||p<0){document.getElementById("formMessage").textContent="Product name, category aur valid price zaroor bharein.";return}
+ if(editing!==null){let x=products.find(x=>x.id===editing);Object.assign(x,{n,c,p,o,e:val("emoji")||"🛍️",d:val("description")})}
+ else products.unshift({id:Date.now(),n,c,p,o,e:val("emoji")||"🛍️",d:val("description")});
+ persist();resetForm();document.getElementById("formMessage").textContent="Product save ho gaya.";
+}
+function editProduct(id){let x=products.find(x=>x.id===id);if(!x)return;editing=id;document.getElementById("formTitle").textContent="✏️ Edit Product";for(let [k,v] of [["name",x.n],["category",x.c],["price",x.p],["oldPrice",x.o||""],["emoji",x.e],["description",x.d||""]])document.getElementById(k).value=v;window.scrollTo({top:0,behavior:"smooth"})}
+function deleteProduct(id){if(!confirm("Is product ko delete karna hai?"))return;products=products.filter(x=>x.id!==id);persist()}
+function resetForm(){editing=null;document.getElementById("formTitle").textContent="➕ Add New Product";["name","category","price","oldPrice","emoji","description"].forEach(id=>document.getElementById(id).value="")}
+function downloadBackup(){let blob=new Blob([JSON.stringify(products,null,2)],{type:"application/json"});let a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="seemanchal-mart-products.json";a.click();URL.revokeObjectURL(a.href)}
+function resetDemo(){if(!confirm("Sample products restore karne hain? Aapke added products replace ho jayenge."))return;products=samples;persist();resetForm()}
+render();
+</script></body></html>
